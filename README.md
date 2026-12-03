@@ -1,4 +1,4 @@
-# Growth Copilot
+successfully downloaded text file (SHA: 2159a34791978fa6f0eb6f68699f1dea7d10155d)# Growth Copilot
 
 Copilote de contenu : il écrit tes publications, tu publies en 2 clics, il mesure ce qui ramène des clients.
 
@@ -49,7 +49,7 @@ Onglet Croissance, section Blog : choisis un rythme (de 1 article par semaine à
 (un par ligne ; sans liste, l'IA choisit des sujets que ta cible cherche sur Google, sans répéter les titres déjà publiés).
 Chaque article est d'abord un **brouillon** : tu as 1 heure pour Publier, Relire ou Rejeter. Sans action, il est publié seul.
 Relire puis enregistrer annule la publication automatique (coche « Publié » pour le mettre en ligne).
-La génération exige ANTHROPIC_API_KEY : sans clé, rien n'est créé (jamais de texte générique publié tout seul).
+La génération exige une clé d'IA (ex. ANTHROPIC_API_KEY, GEMINI_API_KEY, GROQ_API_KEY ; choix par AI_PROVIDER et AI_FALLBACK) : sans clé, rien n'est créé (jamais de texte générique publié tout seul).
 
 Variables : CRON_KEY (obligatoire pour l'automatisme), BLOG_HOUR (heure locale à partir de laquelle l'IA écrit, défaut 7),
 BLOG_DELAY_MINUTES (délai avant publication auto, défaut 60), TELEGRAM_BOT_TOKEN et TELEGRAM_CHAT_ID (alerte quand un brouillon est prêt ;
@@ -68,7 +68,7 @@ POST /api/conversion/ avec {"key", "code", "kind", "value", "event_id"} :
 
 ## Tout depuis l'interface
 - Menu (en haut à droite) : tous les projets, nouveau projet, réglages du projet, Paramètres généraux.
-- Paramètres généraux : clé Anthropic, modèle, Telegram (avec boutons de test), adresse publique, heure et délai du blog, et création de la clé
+- Paramètres généraux : fournisseur d'IA (Anthropic, Gemini, Groq, OpenRouter, Mistral ou autre compatible OpenAI), secours, clés, modèles, Telegram (avec boutons de test), adresse publique, heure et délai du blog, et création de la clé
   du minuteur avec l'adresse prête à copier. Ces réglages passent avant les variables d'environnement, qui restent un repli.
 - Onglets : Aujourd'hui (avec la liste « Pour bien démarrer »), Planning, Clients, Créer, Résultats. Sur ordinateur, le menu est à gauche.
 - Chaque action affiche un message de confirmation.

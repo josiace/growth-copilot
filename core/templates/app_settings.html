@@ -1,21 +1,22 @@
-{% extends "base.html" %}{% block content %}
+successfully downloaded text file (SHA: 74d994f423f0af5c029efb5432537276e65e25fc){% extends "base.html" %}{% block content %}
 <div class="hero">{% include "_hero.html" %}<h1>Paramètres généraux</h1><p>Tout se règle ici, sans toucher au code ni aux variables du serveur.</p></div>
 
 <form method="post" class="card space-y-4">{% csrf_token %}<input type="hidden" name="action" value="save">
 <h2 class="font-bold">Intelligence artificielle</h2>
-{% for r in rows|slice:":2" %}<label class="block"><span class="text-sm font-semibold">{{ r.label }}</span>
-<input name="{{ r.name }}" {% if r.secret %}type="password" autocomplete="off" placeholder="{% if r.set %}{{ r.hint }} (enregistrée, laisse vide pour la garder){% else %}sk-ant-...{% endif %}"{% else %}value="{{ r.value }}"{% endif %} class="field mt-1 font-normal">
-{% if r.secret and r.set %}<span class="text-xs"><input type="checkbox" name="del_{{ r.name }}"> Supprimer cette clé</span>{% endif %}</label>{% endfor %}
-<p class="text-xs opacity-70">Sans clé, l'outil ne peut pas écrire d'articles. Tu la crées sur console.anthropic.com.</p>
+{% for r in ai_rows %}<label class="block"><span class="text-sm font-semibold">{{ r.label }}</span>
+{% if r.choices %}<select name="{{ r.name }}" class="field mt-1 font-normal">{% for code, name in r.choices %}<option value="{{ code }}" {% if code == r.value %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+{% else %}<input name="{{ r.name }}" {% if r.secret %}type="password" autocomplete="off" placeholder="{% if r.set %}{{ r.hint }} (enregistrée, laisse vide pour la garder){% else %}colle ta clé{% endif %}"{% else %}value="{{ r.value }}"{% endif %} class="field mt-1 font-normal">{% endif %}</label>
+{% if r.secret and r.set %}<label class="block text-xs"><input type="checkbox" name="del_{{ r.name }}"> Supprimer cette clé</label>{% endif %}{% endfor %}
+<p class="text-xs opacity-70">Remplis seulement les fournisseurs que tu utilises. Enregistre avant de tester.</p>
 
 <h2 class="font-bold pt-2">Alertes Telegram (facultatif)</h2>
 <p class="text-xs opacity-70">Crée un bot avec @BotFather et copie son jeton. Écris-lui un message, puis récupère ton identifiant avec @userinfobot.</p>
-{% for r in rows|slice:"2:4" %}<label class="block"><span class="text-sm font-semibold">{{ r.label }}</span>
+{% for r in tg_rows %}<label class="block"><span class="text-sm font-semibold">{{ r.label }}</span>
 <input name="{{ r.name }}" {% if r.secret %}type="password" autocomplete="off" placeholder="{% if r.set %}{{ r.hint }} (enregistré, laisse vide pour le garder){% else %}123456:ABC...{% endif %}"{% else %}value="{{ r.value }}"{% endif %} class="field mt-1 font-normal">
 {% if r.secret and r.set %}<span class="text-xs"><input type="checkbox" name="del_{{ r.name }}"> Supprimer ce jeton</span>{% endif %}</label>{% endfor %}
 
 <h2 class="font-bold pt-2">Adresse et blog automatique</h2>
-{% for r in rows|slice:"4:" %}<label class="block"><span class="text-sm font-semibold">{{ r.label }}</span><input name="{{ r.name }}" value="{{ r.value }}" class="field mt-1 font-normal"></label>{% endfor %}
+{% for r in other_rows %}<label class="block"><span class="text-sm font-semibold">{{ r.label }}</span><input name="{{ r.name }}" value="{{ r.value }}" class="field mt-1 font-normal"></label>{% endfor %}
 <button class="btn w-full">Enregistrer les paramètres</button></form>
 
 <section class="card space-y-2"><h2 class="font-bold">Tester</h2>
