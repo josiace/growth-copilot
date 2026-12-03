@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 74d994f423f0af5c029efb5432537276e65e25fc){% extends "base.html" %}{% block content %}
+{% extends "base.html" %}{% block content %}
 <div class="hero">{% include "_hero.html" %}<h1>Paramètres généraux</h1><p>Tout se règle ici, sans toucher au code ni aux variables du serveur.</p></div>
 
 <form method="post" class="card space-y-4">{% csrf_token %}<input type="hidden" name="action" value="save">
