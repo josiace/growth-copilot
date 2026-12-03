@@ -1,4 +1,4 @@
-import calendar as cal
+successfully downloaded text file (SHA: 3047bd3a17f74bd61b1bb1c81d14b3b304b0b5fd)import calendar as cal
 import re
 import json, os, time
 from .conf import conf
@@ -16,7 +16,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from .forms import PostForm, ProjectForm
 from .models import Click, Conversion, Post, Project
-from . import services
+from . import services, ai
 
 def _ctx(p, tab, **kw):
     t = timezone.localdate()
@@ -88,7 +88,7 @@ def _steps(p):
         {"t": "Ajouter ton numéro WhatsApp", "h": "Il apparaît sur tes visuels et ta page publique.", "d": bool(p.whatsapp), "u": u("settings", p.pk)},
         {"t": "Générer ta première semaine de posts", "h": "Un clic suffit : 7 posts prêts à copier.", "d": p.post_set.exists(), "u": u("calendar", p.pk)},
         {"t": "Publier ton premier post", "h": "Copie le texte, colle-le sur ton réseau, marque-le publié.", "d": p.post_set.filter(status="published").exists(), "u": u("today", p.pk)},
-        {"t": "Activer l'écriture par IA", "h": "Colle ta clé Anthropic dans Paramètres.", "d": bool(conf("ANTHROPIC_API_KEY")), "u": u("app_settings")},
+        {"t": "Activer l'écriture par IA", "h": "Choisis un fournisseur et colle sa clé dans Paramètres.", "d": bool(ai.chain()), "u": u("app_settings")},
         {"t": "Brancher ton site pour mesurer les commandes", "h": "Copie la clé du projet dans ton site.", "d": p.conversion_set.exclude(kind="lead").exists(), "u": u("settings", p.pk)},
         {"t": "Partager ta page de capture", "h": "Mets-la en bio : elle collecte les prospects.", "d": p.lead_set.exists(), "u": u("growth", p.pk)},
         {"t": "Activer le blog automatique", "h": "Choisis un rythme, l'IA écrit pour toi.", "d": p.blog_per_week > 0, "u": u("create", p.pk)},

@@ -1,4 +1,4 @@
-import os
+successfully downloaded text file (SHA: 2e691dda2034e6ad678bc218c3024dc20ef49d90)import os
 from .conf import conf
 from datetime import timedelta
 from django.utils import timezone
@@ -29,7 +29,7 @@ def run():
         d = services.article(p, topic, avoid=list(p.article_set.values_list("title", flat=True)[:30]), strict=True)
         if not d:
             _echec[p.pk] = now
-            log.append(f"{p.name} : génération impossible (clé Anthropic absente ou erreur), aucun article créé.")
+            log.append(f"{p.name} : génération impossible (clé d'IA absente ou erreur), aucun article créé.")
             continue
         a = Article.objects.create(project=p, topic=topic, publish_at=now + timedelta(minutes=delay), **d)
         a.slug = f"{slugify(a.title)[:70]}-{a.pk}"

@@ -1,22 +1,9 @@
-import json, os, urllib.parse, urllib.request
+successfully downloaded text file (SHA: e96971284ebffc4c7faca04f7064a05f9625c627)import json, urllib.parse, urllib.request
+from . import ai
 from .conf import conf
 from datetime import date, timedelta
 from django.db.models import Count
 from .models import Post
-
-def _ask(prompt):
-    key = conf("ANTHROPIC_API_KEY")
-    if not key:
-        return None
-    body = json.dumps({"model": conf("ANTHROPIC_MODEL", "claude-sonnet-5-5"), "max_tokens": 3000,
-                       "messages": [{"role": "user", "content": prompt}]}).encode()
-    req = urllib.request.Request("https://api.anthropic.com/v1/messages", body,
-        {"content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"})
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            return json.load(r)["content"][0]["text"]
-    except Exception:
-        return None
 
 def _fallback(p, channels, n):
     ideas = ["Présentation : {d}", "Pour {a} : {o}", "Question à la communauté : quel est votre plus gros problème avec {n} ?",
@@ -30,7 +17,7 @@ def generate(project, days=7, start=None, channels=None):
     start = start or date.today()
     top = Post.objects.filter(project=project).annotate(c=Count("click")).filter(c__gt=0).order_by("-c")[:3]
     best = "\n---\n".join(t.text for t in top) or "aucun pour l'instant"
-    raw = _ask(f"""Tu es expert en marketing digital pour le marché ouest-africain (WhatsApp, Facebook, TikTok, Telegram).
+    raw = ai.ask(f"""Tu es expert en marketing digital pour le marché ouest-africain (WhatsApp, Facebook, TikTok, Telegram).
 Projet : {project.name}. Description : {project.description}. Cible : {project.audience}. Offre : {project.offer}. Ton : {project.tone}.
 Écris {days} publications en français simple, une par jour, en alternant ces canaux : {', '.join(channels)}.
 Chaque texte est prêt à publier, court, avec un appel à l'action clair et le marqueur {{link}} à l'endroit du lien.
@@ -53,7 +40,7 @@ Réponds UNIQUEMENT par un tableau JSON d'objets {{"channel": "...", "text": "..
 def article(project, topic="", avoid=(), strict=False):
     sujet = f"le sujet : {topic}" if topic else "un sujet de ton choix que ma cible cherche réellement sur Google"
     eviter = ("Évite de répéter ces titres déjà publiés : " + " | ".join(avoid) + ". ") if avoid else ""
-    raw = _ask(f"""Tu es rédacteur SEO pour le marché ouest-africain. Projet : {project.name} ({project.description}). Cible : {project.audience}. Offre : {project.offer}.
+    raw = ai.ask(f"""Tu es rédacteur SEO pour le marché ouest-africain. Projet : {project.name} ({project.description}). Cible : {project.audience}. Offre : {project.offer}.
 Écris un article de blog utile en français d'environ 500 mots sur {sujet}. {eviter}N'invente aucun prix, chiffre ou fait que tu ne peux pas savoir.
 Titre accrocheur contenant le mot-clé principal, paragraphes courts séparés par une ligne vide, conclusion avec un appel à l'action vers {project.name}.
 Réponds UNIQUEMENT en JSON : {{"title": "...", "keywords": "3 à 6 mots-clés séparés par des virgules", "body": "..."}}""")

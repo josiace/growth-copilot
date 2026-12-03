@@ -1,4 +1,4 @@
-import hmac, os, re, secrets, threading
+successfully downloaded text file (SHA: 48d7b680587633024db9c8bead9f0bd5fa9c1053)import hmac, os, re, secrets, threading
 from .conf import conf
 from textwrap import wrap
 from urllib.parse import quote, urlencode
@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
-from . import blog_auto, services
+from . import ai, blog_auto, services
 from .forms import ArticleForm, BlogForm, PromoForm
 from .models import Article, Conversion, Lead, Post, Project, Promo, Setting
 from .views import _ctx
@@ -42,7 +42,7 @@ def create(request, pk):
     b = _base(request)
     return render(request, "create.html", _ctx(p, "create", articles=p.article_set.all(), blog_form=BlogForm(instance=p),
         pending=p.article_set.filter(published=False, publish_at__isnull=False).order_by("publish_at"),
-        has_ai=bool(conf("ANTHROPIC_API_KEY")), blog=b + reverse("blog_index", args=[pk])))
+        has_ai=bool(ai.chain()), blog=b + reverse("blog_index", args=[pk])))
 
 @require_POST
 def promo_add(request, pk):
@@ -196,17 +196,24 @@ def cron(request):
     threading.Thread(target=job, daemon=True).start()
     return JsonResponse({"ok": True})
 
-FIELDS = [("ANTHROPIC_API_KEY", "Clé API Anthropic (écriture par IA)", True), ("ANTHROPIC_MODEL", "Modèle IA (laisse vide pour le modèle par défaut)", False),
-          ("TELEGRAM_BOT_TOKEN", "Jeton du bot Telegram", True), ("TELEGRAM_CHAT_ID", "Identifiant de ta conversation Telegram", False),
+AI_CHOICES = [(c, v[0]) for c, v in ai.PROVIDERS.items()]
+AI_FIELDS = [("AI_PROVIDER", "Fournisseur principal", False, AI_CHOICES),
+             ("AI_FALLBACK", "Fournisseur de secours (si le principal échoue)", False, [("", "Aucun")] + AI_CHOICES)]
+for _c, (_label, _url, _model) in ai.PROVIDERS.items():
+    AI_FIELDS += [(ai.key_name(_c), f"Clé API {_label}", True, None),
+                  (ai.model_name(_c), f"Modèle {_label} (vide = {_model or 'à indiquer'})", False, None)]
+AI_FIELDS.append(("AUTRE_API_URL", "Adresse du fournisseur « Autre » (https://…/chat/completions)", False, None))
+OTHER_FIELDS = [("TELEGRAM_BOT_TOKEN", "Jeton du bot Telegram", True), ("TELEGRAM_CHAT_ID", "Identifiant de ta conversation Telegram", False),
           ("BASE_URL", "Adresse publique de l'outil (ex. https://growth.onrender.com)", False),
           ("BLOG_HOUR", "Heure à partir de laquelle l'IA écrit (0 à 23, défaut 7)", False),
           ("BLOG_DELAY_MINUTES", "Délai de validation avant publication automatique (minutes, défaut 60)", False)]
+FIELDS = AI_FIELDS + [(n, l, s, None) for n, l, s in OTHER_FIELDS]
 
 def app_settings(request):
     if request.method == "POST":
         act = request.POST.get("action", "save")
         if act == "save":
-            for name, _, secret in FIELDS:
+            for name, _, secret, _c in FIELDS:
                 val = request.POST.get(name, "").strip()
                 if request.POST.get("del_" + name):
                     Setting.objects.filter(key=name).delete()
@@ -217,21 +224,23 @@ def app_settings(request):
             Setting.objects.update_or_create(key="CRON_KEY", defaults={"value": secrets.token_urlsafe(24)})
             messages.success(request, "Clé de déclenchement créée. Copie l'adresse ci-dessous dans ton minuteur.")
         elif act == "test_ai":
-            if not conf("ANTHROPIC_API_KEY"):
-                messages.error(request, "Aucune clé Anthropic enregistrée.")
-            elif services._ask("Réponds uniquement par le mot OK."):
-                messages.success(request, "L'IA répond : la clé fonctionne.")
-            else:
-                messages.error(request, "L'IA ne répond pas : vérifie la clé, le modèle et ta connexion.")
+            codes = [c for c in dict.fromkeys([conf("AI_PROVIDER", "anthropic"), conf("AI_FALLBACK")]) if c in ai.PROVIDERS]
+            for c in codes:
+                try:
+                    ai.call(c, "Réponds uniquement par le mot OK.")
+                    messages.success(request, f"{ai.PROVIDERS[c][0]} répond : la clé fonctionne.")
+                except RuntimeError as e:
+                    messages.error(request, str(e))
         elif act == "test_tg":
             ok = services.send_telegram("Test Growth Copilot : tout fonctionne.")
             (messages.success if ok else messages.error)(request, "Message Telegram envoyé." if ok else "Envoi impossible : vérifie le jeton et l'identifiant (et écris d'abord un message à ton bot).")
         return redirect("app_settings")
     rows = []
-    for name, label, secret in FIELDS:
-        v = conf(name)
+    for name, label, secret, choices in FIELDS:
+        v = conf(name, "anthropic" if name == "AI_PROVIDER" else "")
         rows.append({"name": name, "label": label, "secret": secret, "set": bool(v), "value": "" if secret else v,
-                     "hint": f"•••• {v[-4:]}" if secret and v else ""})
+                     "choices": choices, "hint": f"•••• {v[-4:]}" if secret and v else ""})
+    n = len(AI_FIELDS)
     key = conf("CRON_KEY")
-    return render(request, "app_settings.html", {"rows": rows, "has_cron": bool(key), "projects": Project.objects.all(),
+    return render(request, "app_settings.html", {"ai_rows": rows[:n], "tg_rows": rows[n:n + 2], "other_rows": rows[n + 2:], "has_cron": bool(key), "projects": Project.objects.all(),
         "cron_url": f"{_base(request)}{reverse('cron')}?key={key}" if key else ""})
