@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 2159a34791978fa6f0eb6f68699f1dea7d10155d)# Growth Copilot
+# Growth Copilot
 
 Copilote de contenu : il écrit tes publications, tu publies en 2 clics, il mesure ce qui ramène des clients.
 

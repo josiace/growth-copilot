@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 3047bd3a17f74bd61b1bb1c81d14b3b304b0b5fd)import calendar as cal
+import calendar as cal
 import re
 import json, os, time
 from .conf import conf

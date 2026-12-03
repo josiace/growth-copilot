@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: e96971284ebffc4c7faca04f7064a05f9625c627)import json, urllib.parse, urllib.request
+import json, urllib.parse, urllib.request
 from . import ai
 from .conf import conf
 from datetime import date, timedelta

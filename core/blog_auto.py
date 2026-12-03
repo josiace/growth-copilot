@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 2e691dda2034e6ad678bc218c3024dc20ef49d90)import os
+import os
 from .conf import conf
 from datetime import timedelta
 from django.utils import timezone
