@@ -64,3 +64,26 @@ class TrackedLinksTests(TestCase):
     def test_blog_index_url_vide_revient_landing(self):
         r = self.client.get(reverse("blog_index", args=[self.empty.pk]))
         self.assertContains(r, f'href="{reverse("landing", args=[self.empty.pk])}"')
+
+
+class ReferralTests(TestCase):
+    def setUp(self):
+        self.p = Project.objects.create(name="Sunu", description="Desc", audience="Tous", url="https://sunu.example.com")
+
+    def _inscription(self):
+        return self.client.post(reverse("landing", args=[self.p.pk]), {"name": "Ali", "phone": "+22370000000"})
+
+    def test_parrainage_active_affiche_le_bloc(self):
+        self.p.referral_enabled = True
+        self.p.save()
+        r = self._inscription()
+        self.assertContains(r, "Merci Ali")
+        self.assertContains(r, "Parraine tes proches")
+        self.assertContains(r, f"ref={self.p.lead_set.get().code}")
+        self.assertContains(r, "Partager sur WhatsApp")
+
+    def test_parrainage_desactive_masque_le_bloc(self):
+        r = self._inscription()
+        self.assertContains(r, "Merci Ali")
+        self.assertNotContains(r, "Parraine tes proches")
+        self.assertNotContains(r, "Partager sur WhatsApp")

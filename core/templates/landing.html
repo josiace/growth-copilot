@@ -7,8 +7,8 @@
 {% if site %}<a class="btn" href="{{ site }}">Visiter {{ p.name }}</a>{% endif %}
 {% if promo %}<div class="card promo"><b>Offre : {{ promo.label }}</b><br>Code <b>{{ promo.code }}</b></div>{% endif %}
 {% if lead %}<div class="card"><h2>Merci {{ lead.name }} !</h2><p>On te contacte très vite. {% if promo %}Garde ton code <b>{{ promo.code }}</b>.{% endif %}</p>
-<p><b>Parraine tes proches :</b> partage ce lien, et chaque personne qui s'inscrit te rapporte des avantages.</p><input readonly value="{{ share }}" onclick="this.select()">
-<a class="btn" href="https://wa.me/?text={{ share|urlencode }}">Partager sur WhatsApp</a></div>
+{% if p.referral_enabled %}<p><b>Parraine tes proches :</b> partage ce lien, et chaque personne qui s'inscrit te rapporte des avantages.</p><input readonly value="{{ share }}" onclick="this.select()">
+<a class="btn" href="https://wa.me/?text={{ share|urlencode }}">Partager sur WhatsApp</a>{% endif %}</div>
 {% else %}<form method="post" class="card">{% csrf_token %}<h2>Reçois notre offre</h2>{% if err %}<p style="color:#c0392b">{{ err }}</p>{% endif %}
 <input name="name" placeholder="Ton prénom" required autocomplete="given-name"><input name="phone" type="tel" placeholder="Ton numéro de téléphone" required autocomplete="tel">
 <input class="hp" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><input type="hidden" name="ref" value="{{ ref }}"><input type="hidden" name="src" value="{{ src }}">
