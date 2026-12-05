@@ -1,7 +1,10 @@
 from django.test import TestCase
+from django.utils import timezone
 from django.urls import reverse
 
-from .models import Article, Post, Project
+import json, re
+
+from .models import Article, Click, Conversion, Post, Project
 
 UTM_PAGE = "utm_source=growth-page&amp;utm_medium=referral&amp;utm_campaign=growth-copilot"
 UTM_BLOG = "utm_source=growth-blog&amp;utm_medium=referral&amp;utm_campaign=growth-copilot"
@@ -87,3 +90,36 @@ class ReferralTests(TestCase):
         self.assertContains(r, "Merci Ali")
         self.assertNotContains(r, "Parraine tes proches")
         self.assertNotContains(r, "Partager sur WhatsApp")
+
+
+class DesignRegressionTests(TestCase):
+    def setUp(self):
+        self.p = Project.objects.create(name="Sunu", description="Desc", audience="Tous", url="https://sunu.example.com")
+        post = Post.objects.create(project=self.p, channel="whatsapp", text="t", scheduled_for="2025-01-01", status="published")
+        Click.objects.create(post=post)
+        Conversion.objects.create(project=self.p, post=post, kind="order", value=5000)
+
+    def test_results_donnees_graphiques(self):
+        r = self.client.get(reverse("results", args=[self.p.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "id=\"chart-line\"")
+        m = re.search(r'<script id="chart-data" type="application/json">(.*?)</script>', r.content.decode(), re.S)
+        self.assertIsNotNone(m)
+        data = json.loads(m.group(1))
+        self.assertEqual(len(data["clicks"]), 7)
+        self.assertEqual(sum(data["clicks"]), 1)
+        self.assertIn("svgLineChart", r.content.decode())
+        self.assertNotIn("'none')\"", r.content.decode())
+
+    def test_calendrier_attribut_style_unique(self):
+        Post.objects.create(project=self.p, channel="whatsapp", text="t", scheduled_for=timezone.localdate(), status="published")
+        r = self.client.get(reverse("calendar", args=[self.p.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "background:#eef1f6;box-shadow:0 0 0 2px #f2b632;")
+        self.assertNotContains(r, 'style="background:#eef1f6" style=')
+
+    def test_today_points_regularite(self):
+        r = self.client.get(reverse("today", args=[self.p.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "dot-now")
+        self.assertNotContains(r, "box-shadow:0 0 0 2px #f2b632,0 0 0 4px #fff{%")
