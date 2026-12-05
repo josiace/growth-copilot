@@ -4,6 +4,7 @@
 {% block head %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"{{ p.name|escapejs }}","url":"{{ canonical }}","description":"{{ p.description|escapejs }}"}</script>{% endblock %}
 {% block body %}
 <h1>{{ p.name }}{% if p.offer %} : {{ p.offer }}{% endif %}</h1><p>{{ p.description }}</p>
+{% if site %}<a class="btn" href="{{ site }}">Visiter {{ p.name }}</a>{% endif %}
 {% if promo %}<div class="card promo"><b>Offre : {{ promo.label }}</b><br>Code <b>{{ promo.code }}</b></div>{% endif %}
 {% if lead %}<div class="card"><h2>Merci {{ lead.name }} !</h2><p>On te contacte très vite. {% if promo %}Garde ton code <b>{{ promo.code }}</b>.{% endif %}</p>
 <p><b>Parraine tes proches :</b> partage ce lien, et chaque personne qui s'inscrit te rapporte des avantages.</p><input readonly value="{{ share }}" onclick="this.select()">

@@ -1,0 +1,66 @@
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Article, Post, Project
+
+UTM_PAGE = "utm_source=growth-page&amp;utm_medium=referral&amp;utm_campaign=growth-copilot"
+UTM_BLOG = "utm_source=growth-blog&amp;utm_medium=referral&amp;utm_campaign=growth-copilot"
+
+
+class TrackedLinksTests(TestCase):
+    def setUp(self):
+        self.p = Project.objects.create(name="Sunu", description="Ce que fait Sunu", audience="Tous",
+                                        url="https://sunu.example.com")
+        self.empty = Project.objects.create(name="Vide", description="Desc", audience="Tous", url="")
+
+    def test_landing_bouton_utm(self):
+        r = self.client.get(reverse("landing", args=[self.p.pk]))
+        self.assertContains(r, "Visiter Sunu")
+        self.assertContains(r, f"https://sunu.example.com?{UTM_PAGE}")
+
+    def test_landing_utm_content_code_valide(self):
+        post = Post.objects.create(project=self.p, channel="whatsapp", text="t", scheduled_for="2025-01-01")
+        r = self.client.get(reverse("landing", args=[self.p.pk]) + "?utm_content=" + post.code)
+        self.assertContains(r, f"https://sunu.example.com?{UTM_PAGE}&amp;utm_content={post.code}")
+
+    def test_landing_utm_content_code_invalide(self):
+        r = self.client.get(reverse("landing", args=[self.p.pk]) + "?utm_content=nope")
+        self.assertContains(r, f"https://sunu.example.com?{UTM_PAGE}")
+        self.assertNotContains(r, "utm_content=nope")
+
+    def test_landing_url_avec_query(self):
+        self.p.url = "https://sunu.example.com/?lang=fr"
+        self.p.save()
+        r = self.client.get(reverse("landing", args=[self.p.pk]))
+        self.assertContains(r, f"https://sunu.example.com/?lang=fr&amp;{UTM_PAGE}")
+
+    def test_landing_url_vide(self):
+        r = self.client.get(reverse("landing", args=[self.empty.pk]))
+        self.assertNotContains(r, "Visiter")
+
+    def test_landing_post_lead_avec_src_valide(self):
+        post = Post.objects.create(project=self.p, channel="whatsapp", text="t", scheduled_for="2025-01-01")
+        r = self.client.post(reverse("landing", args=[self.p.pk]), {"name": "Ali", "phone": "+22370000000", "src": post.code})
+        self.assertContains(r, "Merci Ali")
+        lead = self.p.lead_set.get()
+        self.assertEqual(lead.post, post)
+        self.assertEqual(self.p.conversion_set.get().kind, "lead")
+
+    def test_article_bouton_utm(self):
+        Article.objects.create(project=self.p, title="Titre", slug="titre", body="Corps", published=True)
+        r = self.client.get(reverse("blog_article", args=[self.p.pk, "titre"]))
+        self.assertContains(r, f"https://sunu.example.com?{UTM_BLOG}")
+
+    def test_article_url_vide_revient_landing(self):
+        Article.objects.create(project=self.empty, title="Titre", slug="titre-vide", body="Corps", published=True)
+        r = self.client.get(reverse("blog_article", args=[self.empty.pk, "titre-vide"]))
+        self.assertContains(r, "En savoir plus")
+        self.assertContains(r, f'href="{reverse("landing", args=[self.empty.pk])}"')
+
+    def test_blog_index_bouton_utm(self):
+        r = self.client.get(reverse("blog_index", args=[self.p.pk]))
+        self.assertContains(r, f"https://sunu.example.com?{UTM_BLOG}")
+
+    def test_blog_index_url_vide_revient_landing(self):
+        r = self.client.get(reverse("blog_index", args=[self.empty.pk]))
+        self.assertContains(r, f'href="{reverse("landing", args=[self.empty.pk])}"')

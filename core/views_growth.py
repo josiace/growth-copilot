@@ -122,34 +122,47 @@ def visual_svg(request, pk):
     return HttpResponse(svg, content_type="image/svg+xml")
 
 # ---------- pages publiques (SEO) ----------
+def _tracked(url, source, content=""):
+    if not url:
+        return ""
+    params = {"utm_source": source, "utm_medium": "referral", "utm_campaign": "growth-copilot"}
+    if content:
+        params["utm_content"] = content
+    sep = "&" if "?" in url else "?"
+    return url + sep + urlencode(params)
+
 def landing(request, pid):
     p = get_object_or_404(Project, pk=pid)
     lead, err, b = None, "", _base(request)
+    src = request.GET.get("utm_content", request.POST.get("src", ""))
+    src_post = Post.objects.filter(project=p, code=src).first()
     if request.method == "POST" and not request.POST.get("site"):  # champ "site" = piège anti-robots
         name, phone = request.POST.get("name", "").strip()[:80], re.sub(r"[^\d+ ]", "", request.POST.get("phone", ""))[:20]
         if name and len(re.sub(r"\D", "", phone)) >= 8:
-            post = Post.objects.filter(project=p, code=request.POST.get("src", "")).first()
-            lead = Lead.objects.create(project=p, name=name, phone=phone, post=post,
+            lead = Lead.objects.create(project=p, name=name, phone=phone, post=src_post,
                                        referrer=Lead.objects.filter(project=p, code=request.POST.get("ref", "")).first())
-            Conversion.objects.create(project=p, post=post, kind="lead")
+            Conversion.objects.create(project=p, post=src_post, kind="lead")
         else:
             err = "Indique ton nom et un numéro de téléphone valide."
     url = b + reverse("landing", args=[pid])
     return render(request, "landing.html", {"p": p, "lead": lead, "err": err, "promo": p.promo_set.first(), "canonical": url,
-        "ref": request.GET.get("ref", request.POST.get("ref", "")), "src": request.GET.get("utm_content", request.POST.get("src", "")),
+        "ref": request.GET.get("ref", request.POST.get("ref", "")), "src": src,
+        "site": _tracked(p.url, "growth-page", src_post.code if src_post else ""),
         "articles": p.article_set.filter(published=True)[:3], "wa": _phone(p.whatsapp),
         "share": url + (f"?ref={lead.code}" if lead else "")})
 
 def blog_index(request, pid):
     p = get_object_or_404(Project, pk=pid)
     return render(request, "blog_index.html", {"p": p, "articles": p.article_set.filter(published=True),
-                  "canonical": _base(request) + reverse("blog_index", args=[pid])})
+                  "canonical": _base(request) + reverse("blog_index", args=[pid]),
+                  "site": _tracked(p.url, "growth-blog") or reverse("landing", args=[pid])})
 
 def blog_article(request, pid, slug):
     a = get_object_or_404(Article, project_id=pid, slug=slug, published=True)
     desc = re.sub(r"\s+", " ", a.body).strip()[:155]
     return render(request, "article.html", {"p": a.project, "a": a, "desc": desc,
-                  "canonical": _base(request) + reverse("blog_article", args=[pid, slug]), "landing": reverse("landing", args=[pid])})
+                  "canonical": _base(request) + reverse("blog_article", args=[pid, slug]),
+                  "site": _tracked(a.project.url, "growth-blog") or reverse("landing", args=[pid])})
 
 def sitemap(request):
     b, urls = _base(request), []
