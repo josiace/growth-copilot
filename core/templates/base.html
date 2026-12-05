@@ -1,6 +1,11 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8">
+{% load static %}<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141b34">
 <title>{% block title %}Growth Copilot{% endblock %}</title>
+<link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+<link rel="icon" type="image/png" sizes="192x192" href="{% static 'icons/icon-192.png' %}">
+<link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Growth Copilot">
 <style>
 body{font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#eef1f6;color:#141b34;padding-bottom:calc(5.5rem + env(safe-area-inset-bottom))}
 .card{background:#fff;border:1px solid #d5dbe8;border-radius:14px;padding:1rem}
@@ -156,6 +161,8 @@ nav.tabs svg{width:22px;height:22px;display:block;margin:0 auto 2px;color:var(--
  nav.tabs svg{margin:0}
  #toast{bottom:2rem}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+a,button,input,select,summary{touch-action:manipulation}
+@media(display-mode:standalone){header{padding-top:env(safe-area-inset-top);height:calc(3.5rem + env(safe-area-inset-top))}}
 </style></head>
 <body data-tab="{{ tab|default:'home' }}">
 <header><div>
@@ -187,4 +194,5 @@ function copyFrom(id){var el=document.getElementById(id);
  function fb(){el.select();try{document.execCommand('copy');toast('Copié, prêt à coller')}catch(e){toast('Copie impossible : sélectionne le texte')}}
  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(el.value).then(function(){toast('Copié, prêt à coller')},fb)}else{fb()}}
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('{% static "sw.js" %}')})}</script>
 {% block scripts %}{% endblock %}</body></html>

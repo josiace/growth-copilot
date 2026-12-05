@@ -1,3 +1,4 @@
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 from django.urls import reverse
@@ -123,3 +124,40 @@ class DesignRegressionTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "dot-now")
         self.assertNotContains(r, "box-shadow:0 0 0 2px #f2b632,0 0 0 4px #fff{%")
+
+class PwaTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        call_command("collectstatic", interactive=False, verbosity=0, clear=True)
+
+    def test_page_accueil_installe_l_app(self):
+        r = self.client.get(reverse("home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'rel="manifest"')
+        self.assertContains(r, 'rel="apple-touch-icon"')
+        self.assertContains(r, "serviceWorker")
+
+    def test_manifeste_valide(self):
+        r = self.client.get("/static/manifest.webmanifest")
+        self.assertEqual(r.status_code, 200)
+        m = json.loads(b"".join(r.streaming_content).decode())
+        self.assertEqual(m["name"], "Growth Copilot")
+        self.assertEqual(m["display"], "standalone")
+        self.assertEqual(m["theme_color"], "#141b34")
+        self.assertTrue(all(i["src"].startswith("/static/icons/") for i in m["icons"]))
+
+    def test_fichiers_pwa_sertis(self):
+        for url, attendu in [("/static/sw.js", b"caches.open"), ("/static/offline.html", "hors ligne".encode()),
+                             ("/static/icons/icon-192.png", b"PNG"), ("/static/icons/icon-512.png", b"PNG"),
+                             ("/static/icons/icon-maskable-512.png", b"PNG"), ("/static/icons/apple-touch-icon.png", b"PNG")]:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            content = b"".join(r.streaming_content) if hasattr(r, "streaming_content") else r.content
+            self.assertIn(attendu, content, url)
+
+    def test_pages_publiques_declarent_le_theme(self):
+        p = Project.objects.create(name="Sunu", description="Desc", audience="Tous", url="https://sunu.example.com")
+        r = self.client.get(reverse("landing", args=[p.pk]))
+        self.assertContains(r, 'name="theme-color"')
+        self.assertContains(r, "/static/manifest.webmanifest")
