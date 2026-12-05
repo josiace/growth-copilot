@@ -1,4 +1,5 @@
 import hmac, os, re, secrets, threading
+from pathlib import Path
 from .conf import conf
 from textwrap import wrap
 from urllib.parse import quote, urlencode
@@ -172,6 +173,10 @@ def sitemap(request):
     xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + \
           "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls) + "</urlset>"
     return HttpResponse(xml, content_type="application/xml")
+
+def service_worker(request):
+    sw = (Path(__file__).resolve().parent / "static" / "sw.js").read_text()
+    return HttpResponse(sw, content_type="text/javascript", headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
 
 def robots(request):
     return HttpResponse(f"User-agent: *\nDisallow: /admin/\nDisallow: /go/\nDisallow: /projet/\nSitemap: {_base(request)}/sitemap.xml\n", content_type="text/plain")

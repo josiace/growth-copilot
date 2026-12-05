@@ -33,6 +33,7 @@ urlpatterns = [
     path("p/<int:pid>/", g.landing, name="landing"),
     path("blog/<int:pid>/", g.blog_index, name="blog_index"),
     path("blog/<int:pid>/<slug:slug>/", g.blog_article, name="blog_article"),
+    path("sw.js", g.service_worker, name="service_worker"),
     path("sitemap.xml", g.sitemap, name="sitemap"),
     path("robots.txt", g.robots, name="robots"),
     path("go/<str:code>/", v.go, name="go"),

@@ -8,7 +8,7 @@ class Gate:
 
     def __call__(self, request):
         pw = os.environ.get("APP_PASSWORD")
-        if pw and not request.path.startswith(("/go/", "/api/", "/static/", "/p/", "/blog/", "/sitemap.xml", "/robots.txt")):
+        if pw and not request.path.startswith(("/go/", "/api/", "/static/", "/p/", "/blog/", "/sw.js", "/sitemap.xml", "/robots.txt")):
             h, ok = request.META.get("HTTP_AUTHORIZATION", ""), False
             if h.startswith("Basic "):
                 try:
