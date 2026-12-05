@@ -1,6 +1,7 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{% endblock %}</title><meta name="description" content="{% block desc %}{% endblock %}"><link rel="canonical" href="{{ canonical }}">
 <meta property="og:title" content="{% block ogt %}{{ p.name }}{% endblock %}"><meta property="og:description" content="{% block ogd %}{% endblock %}"><meta property="og:url" content="{{ canonical }}"><meta property="og:type" content="website">
+<meta name="theme-color" content="{{ p.color }}"><link rel="manifest" href="/static/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <style>*{box-sizing:border-box}body{margin:0;font:17px/1.6 system-ui,Arial,sans-serif;color:#141b34;background:#f4f6fa}main{max-width:40rem;margin:0 auto;padding:1.2rem}
 header{background:{{ p.color }};color:#fff;padding:1rem}header a{color:#fff;font-weight:800;text-decoration:none;font-size:1.2rem;max-width:40rem;margin:0 auto;display:block}
 h1{line-height:1.2}.card{background:#fff;border-radius:14px;padding:1rem;margin:1rem 0;border:1px solid #d5dbe8}

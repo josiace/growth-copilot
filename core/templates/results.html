@@ -56,19 +56,19 @@ function svgLineChart(containerId,labels,datasets){
 var container=document.getElementById(containerId);
 var w=container.offsetWidth,h=container.offsetHeight,pad=30;
 var max=Math.max.apply(null,datasets.reduce(function(a,d){return a.concat(d.data)},[]));
-var points=datasets.map(function(ds){
-return ds.data.map(function(v,i){return{x:pad+i*(w-2*pad)/(labels.length-1),y:h-pad-(v/max)*(h-2*pad)};});
-});
-var paths=datasets.map(function(ds,i){
-var pts=points[i].map(function(p){return p.x+','+p.y;}).join(' ');
-return '<path d="M'+pts+'" fill="'+(ds.fill?'rgba(43,63,160,0.12)':'none')" stroke="'+ds.color+'" stroke-width="'+(ds.strokeWidth||2)+'"/>';
-});
-var dots=datasets.map(function(ds,i){
-return points[i].map(function(p,j){return'<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(ds.pointRadius||3)+'" fill="'+ds.color+'"/>';}).join('');
+var step=(w-2*pad)/Math.max(labels.length-1,1),y=function(v){return h-pad-(v/max)*(h-2*pad)};
+var grid='';for(var g=0;g<3;g++){var gy=pad+g*(h-2*pad)/2;grid+='<line x1="'+pad+'" y1="'+gy+'" x2="'+(w-pad)+'" y2="'+gy+'" stroke="#e5e9f2"/>';}
+var areas='',paths='',dots='';
+datasets.forEach(function(ds){
+var pts=ds.data.map(function(v,i){return[pad+i*step,y(v)];});
+var line='M'+pts.map(function(p){return p[0]+','+p[1];}).join(' L');
+if(ds.fill)areas+='<path d="'+line+' L'+(pad+(ds.data.length-1)*step)+','+(h-pad)+' L'+pad+','+(h-pad)+' Z" fill="rgba(43,63,160,0.12)"/>';
+paths+='<path d="'+line+'" fill="none" stroke="'+ds.color+'" stroke-width="'+(ds.strokeWidth||2)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+dots+=pts.map(function(p){return'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(ds.pointRadius||3)+'" fill="'+ds.color+'"/>';}).join('');
 });
 var legend=datasets.map(function(ds){return'<span style="color:'+ds.color+';margin-right:15px">● '+ds.label+'</span>';}).join('');
-var xLabels=labels.map(function(l,i){return'<text x="'+(pad+i*(w-2*pad)/(labels.length-1))+'" y="'+(h-5)+'" font-size="10" text-anchor="middle">'+l+'</text>';}).join('');
-container.innerHTML='<svg width="'+w+'" height="'+h+'">'+paths+dots+xLabels+'</svg><div style="text-align:center;margin-top:10px;font-size:12px">'+legend+'</div>';
+var xLabels=labels.map(function(l,i){return'<text x="'+(pad+i*step)+'" y="'+(h-5)+'" font-size="10" text-anchor="middle">'+l+'</text>';}).join('');
+container.innerHTML='<svg width="'+w+'" height="'+h+'" role="img">'+grid+areas+paths+dots+xLabels+'</svg><div style="text-align:center;margin-top:10px;font-size:12px">'+legend+'</div>';
 }
 
 function svgDonutChart(containerId,labels,values,colors){
@@ -86,7 +86,7 @@ startAngle=endAngle;
 return '<path d="'+d+'" fill="'+colors[i]+'" stroke="#fff" stroke-width="2"/>';
 });
 var legend=labels.map(function(l,i){return'<span style="color:'+colors[i]+';margin-right:15px">● '+l+'</span>';}).join('');
-container.innerHTML='<svg width="'+w+'" height="'+h+'">'+paths+'</svg><div style="text-align:center;margin-top:10px;font-size:12px">'+legend+'</div>';
+container.innerHTML='<svg width="'+w+'" height="'+h+'" role="img">'+paths+'</svg><div style="text-align:center;margin-top:10px;font-size:12px">'+legend+'</div>';
 }
 
 function svgBarChart(containerId,labels,values,colors,horizontal){
@@ -105,8 +105,9 @@ var bh=(v/max)*(h-2*pad);
 return '<rect x="'+x+'" y="'+(h-pad-bh)+'" width="'+barWidth+'" height="'+bh+'" fill="'+colors[i]+'" rx="3"/>';
 }
 });
-var yLabels=horizontal?labels.map(function(l,i){return'<text x="'+(pad-5)+'" y="'+(pad+i*(h-2*pad)/values.length+((h-2*pad)/values.length)/2+'" font-size="10" text-anchor="end" dominant-baseline="middle">'+l+'</span>';}).join(''):values.map(function(v,i){return'<text x="'+(pad+i*(w-2*pad)/values.length+((w-2*pad)/values.length)/2)+'" y="'+(h-5)+'" font-size="10" text-anchor="middle">'+v+'</text>';}).join('');
-container.innerHTML='<svg width="'+w+'" height="'+h+'">'+bars+yLabels+'</svg>';
+var axis=horizontal?'<line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(h-pad)+'" stroke="#e5e9f2"/>':'<line x1="'+pad+'" y1="'+(h-pad)+'" x2="'+(w-pad)+'" y2="'+(h-pad)+'" stroke="#e5e9f2"/>';
+var yLabels=horizontal?labels.map(function(l,i){return'<text x="'+(pad-5)+'" y="'+(pad+i*(h-2*pad)/values.length+((h-2*pad)/values.length)/2)+'" font-size="10" text-anchor="end" dominant-baseline="middle">'+l+'</text>';}).join(''):values.map(function(v,i){return'<text x="'+(pad+i*(w-2*pad)/values.length+((w-2*pad)/values.length)/2)+'" y="'+(h-5)+'" font-size="10" text-anchor="middle">'+v+'</text>';}).join('');
+container.innerHTML='<svg width="'+w+'" height="'+h+'" role="img">'+bars+axis+yLabels+'</svg>';
 }
 
 svgLineChart('chart-line',D.labels,[

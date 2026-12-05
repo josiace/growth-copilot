@@ -1,7 +1,11 @@
+from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
 from django.urls import reverse
 
-from .models import Article, Post, Project
+import json, re
+
+from .models import Article, Click, Conversion, Post, Project
 
 UTM_PAGE = "utm_source=growth-page&amp;utm_medium=referral&amp;utm_campaign=growth-copilot"
 UTM_BLOG = "utm_source=growth-blog&amp;utm_medium=referral&amp;utm_campaign=growth-copilot"
@@ -87,3 +91,73 @@ class ReferralTests(TestCase):
         self.assertContains(r, "Merci Ali")
         self.assertNotContains(r, "Parraine tes proches")
         self.assertNotContains(r, "Partager sur WhatsApp")
+
+
+class DesignRegressionTests(TestCase):
+    def setUp(self):
+        self.p = Project.objects.create(name="Sunu", description="Desc", audience="Tous", url="https://sunu.example.com")
+        post = Post.objects.create(project=self.p, channel="whatsapp", text="t", scheduled_for="2025-01-01", status="published")
+        Click.objects.create(post=post)
+        Conversion.objects.create(project=self.p, post=post, kind="order", value=5000)
+
+    def test_results_donnees_graphiques(self):
+        r = self.client.get(reverse("results", args=[self.p.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "id=\"chart-line\"")
+        m = re.search(r'<script id="chart-data" type="application/json">(.*?)</script>', r.content.decode(), re.S)
+        self.assertIsNotNone(m)
+        data = json.loads(m.group(1))
+        self.assertEqual(len(data["clicks"]), 7)
+        self.assertEqual(sum(data["clicks"]), 1)
+        self.assertIn("svgLineChart", r.content.decode())
+        self.assertNotIn("'none')\"", r.content.decode())
+
+    def test_calendrier_attribut_style_unique(self):
+        Post.objects.create(project=self.p, channel="whatsapp", text="t", scheduled_for=timezone.localdate(), status="published")
+        r = self.client.get(reverse("calendar", args=[self.p.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "background:#eef1f6;box-shadow:0 0 0 2px #f2b632;")
+        self.assertNotContains(r, 'style="background:#eef1f6" style=')
+
+    def test_today_points_regularite(self):
+        r = self.client.get(reverse("today", args=[self.p.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "dot-now")
+        self.assertNotContains(r, "box-shadow:0 0 0 2px #f2b632,0 0 0 4px #fff{%")
+
+class PwaTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        call_command("collectstatic", interactive=False, verbosity=0, clear=True)
+
+    def test_page_accueil_installe_l_app(self):
+        r = self.client.get(reverse("home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'rel="manifest"')
+        self.assertContains(r, 'rel="apple-touch-icon"')
+        self.assertContains(r, "serviceWorker")
+
+    def test_manifeste_valide(self):
+        r = self.client.get("/static/manifest.webmanifest")
+        self.assertEqual(r.status_code, 200)
+        m = json.loads(b"".join(r.streaming_content).decode())
+        self.assertEqual(m["name"], "Growth Copilot")
+        self.assertEqual(m["display"], "standalone")
+        self.assertEqual(m["theme_color"], "#141b34")
+        self.assertTrue(all(i["src"].startswith("/static/icons/") for i in m["icons"]))
+
+    def test_fichiers_pwa_sertis(self):
+        for url, attendu in [("/static/sw.js", b"caches.open"), ("/static/offline.html", "hors ligne".encode()),
+                             ("/static/icons/icon-192.png", b"PNG"), ("/static/icons/icon-512.png", b"PNG"),
+                             ("/static/icons/icon-maskable-512.png", b"PNG"), ("/static/icons/apple-touch-icon.png", b"PNG")]:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            content = b"".join(r.streaming_content) if hasattr(r, "streaming_content") else r.content
+            self.assertIn(attendu, content, url)
+
+    def test_pages_publiques_declarent_le_theme(self):
+        p = Project.objects.create(name="Sunu", description="Desc", audience="Tous", url="https://sunu.example.com")
+        r = self.client.get(reverse("landing", args=[p.pk]))
+        self.assertContains(r, 'name="theme-color"')
+        self.assertContains(r, "/static/manifest.webmanifest")
