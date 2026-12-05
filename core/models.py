@@ -22,6 +22,7 @@ class Project(models.Model):
     blog_topics = models.TextField("Sujets à traiter (un par ligne)", blank=True)
     color = models.CharField("Couleur de marque", max_length=7, default="#2b3fa0")
     whatsapp = models.CharField("Numéro WhatsApp (avec indicatif, ex. 22370000000)", max_length=20, blank=True)
+    referral_enabled = models.BooleanField("Parrainage activé", default=False)
     token = models.CharField(max_length=32, default=new_token, editable=False)
 
     def channel_list(self):

@@ -10,7 +10,7 @@ def _style(form):
 class ProjectForm(forms.ModelForm):
     class Meta:
         model = Project
-        fields = ["name", "description", "audience", "offer", "tone", "url", "channels", "whatsapp", "monthly_cost", "color"]
+        fields = ["name", "description", "audience", "offer", "tone", "url", "channels", "whatsapp", "referral_enabled", "monthly_cost", "color"]
         widgets = {"color": forms.TextInput(attrs={"type": "color"}),
                    "description": forms.Textarea(attrs={"rows": 3, "placeholder": "Ex. : livraison d'ingrédients de cuisine à domicile"}),
                    "audience": forms.TextInput(attrs={"placeholder": "Ex. : familles de Bamako"}),
