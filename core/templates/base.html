@@ -176,7 +176,8 @@ a,button,input,select,summary{touch-action:manipulation}
 <a href="{% if p %}{% url 'help_project' p.pk %}{% else %}{% url 'help' %}{% endif %}">Guide d'utilisation</a>
 <a href="{% url 'project_new' %}">Nouveau projet</a>
 {% if p %}<a href="{% url 'settings' p.pk %}">Réglages de {{ p.name }}</a>{% endif %}
-<a href="{% url 'app_settings' %}">Paramètres généraux (IA, Telegram)</a></div></details></div></header>
+<a href="{% url 'app_settings' %}">Paramètres généraux (IA, Telegram)</a>
+{% if user.is_staff %}<a href="/admin/">Administration (super admin)</a>{% endif %}</div></details></div></header>
 <div class="shell"><main>
 {% if messages %}<div class="messages">{% for m in messages %}<div role="status" class="card {% if m.tags == 'error' %}error{% else %}success{% endif %}">{{ m }}</div>{% endfor %}</div>{% endif %}
 {% block content %}{% endblock %}</main></div>

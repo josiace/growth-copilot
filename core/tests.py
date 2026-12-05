@@ -178,3 +178,28 @@ class PwaTests(TestCase):
         with mock.patch.dict(os.environ, {"APP_PASSWORD": "secret"}):
             r = self.client.get("/sw.js")
         self.assertEqual(r.status_code, 200)
+
+class AdminLinkTests(TestCase):
+    def test_bouton_admin_pour_superuser(self):
+        from django.contrib.auth.models import User
+        User.objects.create_superuser("boss", "boss@example.com", "motdepasse-fort")
+        self.client.force_login(User.objects.get(username="boss"))
+        r = self.client.get(reverse("home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Administration (super admin)")
+        self.assertContains(r, 'href="/admin/"')
+
+    def test_pas_de_bouton_admin_sans_compte_staff(self):
+        r = self.client.get(reverse("home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "Administration (super admin)")
+
+    def test_admin_enregistre_tous_les_modeles(self):
+        from django.contrib import admin
+        from .models import Article, Conversion, Click, Lead, Post, Project, Promo, Setting
+        for m in (Project, Post, Click, Conversion, Lead, Promo, Article, Setting):
+            self.assertIn(m, admin.site._registry)
+
+    def test_page_connexion_admin(self):
+        r = self.client.get("/admin/login/")
+        self.assertEqual(r.status_code, 200)
