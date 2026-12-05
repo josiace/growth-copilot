@@ -3,7 +3,7 @@ from django.test import TestCase
 from django.utils import timezone
 from django.urls import reverse
 
-import json, re
+import json, os, re
 
 from .models import Article, Click, Conversion, Post, Project
 
@@ -161,3 +161,20 @@ class PwaTests(TestCase):
         r = self.client.get(reverse("landing", args=[p.pk]))
         self.assertContains(r, 'name="theme-color"')
         self.assertContains(r, "/static/manifest.webmanifest")
+
+    def test_service_worker_sert_a_la_racine(self):
+        r = self.client.get("/sw.js")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "text/javascript")
+        self.assertEqual(r["Service-Worker-Allowed"], "/")
+        self.assertIn(b"caches.open", b"".join(r.streaming_content) if hasattr(r, "streaming_content") else r.content)
+
+    def test_page_accueil_enregistre_le_sw_racine(self):
+        r = self.client.get(reverse("home"))
+        self.assertContains(r, "serviceWorker.register('/sw.js')")
+
+    def test_service_worker_public_meme_avec_mot_de_passe(self):
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"APP_PASSWORD": "secret"}):
+            r = self.client.get("/sw.js")
+        self.assertEqual(r.status_code, 200)

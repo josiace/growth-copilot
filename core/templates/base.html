@@ -194,5 +194,5 @@ function copyFrom(id){var el=document.getElementById(id);
  function fb(){el.select();try{document.execCommand('copy');toast('Copié, prêt à coller')}catch(e){toast('Copie impossible : sélectionne le texte')}}
  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(el.value).then(function(){toast('Copié, prêt à coller')},fb)}else{fb()}}
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('{% static "sw.js" %}')})}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js')})}</script>
 {% block scripts %}{% endblock %}</body></html>
