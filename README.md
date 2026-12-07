@@ -8,6 +8,11 @@ Copilote de contenu : il écrit tes publications, tu publies en 2 clics, il mesu
     export ANTHROPIC_API_KEY=sk-ant-...   # sans clé, des posts modèles sont générés
     python manage.py runserver
 
+## Super admin
+    python manage.py createsuperuser
+Connecte-toi sur /admin/ (protégé par APP_PASSWORD si définie, puis par le compte Django) : le bouton « Administration »
+apparaît alors dans le menu de l'app pour ce compte. Tous les modèles (projets, posts, prospects, conversions, articles…) y sont gérables.
+
 ## Variables d'environnement
 - ANTHROPIC_API_KEY : génération par IA (modèle réglable avec ANTHROPIC_MODEL)
 - APP_PASSWORD : protège l'interface par mot de passe (utilisateur libre). /go/ et /api/ restent publics
